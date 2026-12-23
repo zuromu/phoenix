@@ -20,6 +20,24 @@ describe('Edm4hepJsonLoader', () => {
     expect(loader).toBeDefined();
   });
 
+  it('should keep the default event metadata when the event header collection is empty', () => {
+    const rawEventData = {
+      event_1: {
+        EventHeader: {
+          collID: 1,
+          collType: 'edm4hep::EventHeaderCollection',
+          collection: [],
+        },
+      },
+    };
+
+    loader.setRawEventData(rawEventData);
+    expect(() => loader.processEventData()).not.toThrow();
+    const eventData = loader.getEventData()['event_1'];
+    expect(eventData['event number']).toBe(0);
+    expect(eventData['run number']).toBe(0);
+  });
+
   it('should extract tracks from valid tracker hits', () => {
     const rawEventData = {
       event_1: {
