@@ -127,6 +127,18 @@ describe('AnimationsManager', () => {
       expect(cutCluster.visible).toBe(false);
     });
 
+    it('should animate an object whose geometry has no bounding sphere', () => {
+      const eventData = scene.getObjectByName(SceneManager.EVENT_DATA_ID);
+      const mesh = new Mesh(new BoxGeometry(1, 1, 1));
+      mesh.name = 'CaloCluster';
+      // At the origin the animation flies to the geometry's bounding sphere
+      // center, which three.js only computes on demand.
+      expect(mesh.geometry.boundingSphere).toBeNull();
+      eventData.add(mesh);
+
+      expect(() => animationsManager.animateEvent(500)).not.toThrow();
+    });
+
     it('should restore the labels after a clipping animation', () => {
       const labelsGroup = new Object3D();
       labelsGroup.name = SceneManager.LABELS_ID;

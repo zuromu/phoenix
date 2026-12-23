@@ -249,6 +249,12 @@ export class AnimationsManager {
             new Vector3(0, 0, 0),
           );
 
+          // A geometry computes its bounding sphere lazily, so it can still
+          // be null here (for example for a mesh added straight from code).
+          if (!hasPosition && !eventObject.geometry.boundingSphere) {
+            eventObject.geometry.computeBoundingSphere();
+          }
+
           let position = hasPosition
             ? eventObject.position
             : eventObject.geometry.boundingSphere.center;
