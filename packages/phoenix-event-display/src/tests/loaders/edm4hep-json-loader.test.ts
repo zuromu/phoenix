@@ -427,4 +427,37 @@ describe('Edm4hepJsonLoader', () => {
     mesh.computeBoundingSphere();
     expect(mesh.boundingSphere.radius).toBeLessThan(1);
   });
+
+  it('should keep missing energy components finite when momentum is zero', () => {
+    const rawEventData = {
+      event_1: {
+        EventHeader: {
+          collID: 1,
+          collType: 'edm4hep::EventHeaderCollection',
+          collection: [{ eventNumber: 104, runNumber: 1 }],
+        },
+        MissingEnergy: {
+          collID: 30,
+          collType: 'edm4hep::ReconstructedParticleCollection',
+          collection: [
+            {
+              momentum: { x: 0, y: 0, z: 0 },
+              energy: 50,
+            },
+          ],
+        },
+      },
+    };
+
+    loader.setRawEventData(rawEventData);
+    loader.processEventData();
+    const missingEnergy =
+      loader.getEventData()['event_1'].MissingEnergy['MissingEnergy'];
+
+    expect(missingEnergy).toHaveLength(1);
+    expect(missingEnergy[0].etx).toBe(0);
+    expect(missingEnergy[0].ety).toBe(0);
+    expect(Number.isFinite(missingEnergy[0].etx)).toBe(true);
+    expect(Number.isFinite(missingEnergy[0].ety)).toBe(true);
+  });
 });
