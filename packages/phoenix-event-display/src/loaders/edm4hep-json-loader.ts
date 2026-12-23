@@ -169,16 +169,28 @@ export class Edm4hepJsonLoader extends PhoenixLoader {
       return;
 
     // 'from' and 'to' are single-element arrays in Schema 2
-    const first = (ref: ObjectID | ObjectID[]): ObjectID =>
+    const first = (ref?: ObjectID | ObjectID[]): ObjectID | undefined =>
       Array.isArray(ref) ? ref[0] : ref;
 
     linkCollection.forEach((link: edm4hep.Association | edm4hep.Link) => {
-      const recIndex = 'rec' in link ? link.rec.index : first(link.from).index;
-      const simIndex = 'sim' in link ? link.sim.index : first(link.to).index;
-      const pdgid = Math.abs(mcParticleCollection[simIndex].PDG);
+      const recRef = 'rec' in link ? link.rec : first(link.from);
+      const simRef = 'sim' in link ? link.sim : first(link.to);
+      const reconstructedParticle = recRef
+        ? reconstructedParticleCollection[recRef.index]
+        : undefined;
+      const mcParticle = simRef
+        ? mcParticleCollection[simRef.index]
+        : undefined;
 
-      reconstructedParticleCollection[recIndex].tracks.forEach(({ index }) => {
-        eFlowTrackCollection[index].pid =
+      // Links may dangle: empty from/to arrays or indices outside the collections
+      if (!reconstructedParticle || !mcParticle) return;
+
+      const pdgid = Math.abs(mcParticle.PDG);
+
+      reconstructedParticle.tracks?.forEach(({ index }) => {
+        const eFlowTrack = eFlowTrackCollection[index];
+        if (!eFlowTrack) return;
+        eFlowTrack.pid =
           Edm4hepJsonLoader.pidNames[pdgid] ?? edm4hep.ParticleType.Other;
       });
     });

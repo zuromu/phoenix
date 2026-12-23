@@ -404,6 +404,127 @@ describe('Edm4hepJsonLoader', () => {
     }
   });
 
+  it('should assign the PID of a valid link to its EFlow track', () => {
+    const rawEventData = {
+      event_1: {
+        MCRecoAssociations: {
+          collID: 30,
+          collType: 'edm4hep::MCRecoAssociationCollection',
+          collection: [
+            {
+              from: [{ collectionID: 20, index: 0 }],
+              to: [{ collectionID: 21, index: 0 }],
+            },
+          ],
+        },
+        ReconstructedParticles: {
+          collID: 20,
+          collType: 'edm4hep::ReconstructedParticleCollection',
+          collection: [{ tracks: [{ collectionID: 22, index: 0 }] }],
+        },
+        Particle: {
+          collID: 21,
+          collType: 'edm4hep::MCParticleCollection',
+          collection: [{ PDG: 211 }],
+        },
+        EFlowTrack: {
+          collID: 22,
+          collType: 'edm4hep::TrackCollection',
+          collection: [{ trackStates: [] }],
+        },
+      },
+    };
+
+    loader.setRawEventData(rawEventData);
+    loader.processEventData();
+
+    const tracks = loader.getEventData()['event_1'].Tracks;
+    expect(tracks['EFlowTrack | pion']).toHaveLength(1);
+  });
+
+  it('should skip PID links with empty from/to arrays', () => {
+    const rawEventData = {
+      event_1: {
+        MCRecoAssociations: {
+          collID: 30,
+          collType: 'edm4hep::MCRecoAssociationCollection',
+          collection: [
+            { from: [], to: [{ collectionID: 21, index: 0 }] },
+            { from: [{ collectionID: 20, index: 0 }], to: [] },
+          ],
+        },
+        ReconstructedParticles: {
+          collID: 20,
+          collType: 'edm4hep::ReconstructedParticleCollection',
+          collection: [{ tracks: [{ collectionID: 22, index: 0 }] }],
+        },
+        Particle: {
+          collID: 21,
+          collType: 'edm4hep::MCParticleCollection',
+          collection: [{ PDG: 211 }],
+        },
+        EFlowTrack: {
+          collID: 22,
+          collType: 'edm4hep::TrackCollection',
+          collection: [{ trackStates: [] }],
+        },
+      },
+    };
+
+    loader.setRawEventData(rawEventData);
+    expect(() => loader.processEventData()).not.toThrow();
+  });
+
+  it('should skip PID links with out-of-bounds particle, track or track-list indices', () => {
+    const rawEventData = {
+      event_1: {
+        MCRecoAssociations: {
+          collID: 30,
+          collType: 'edm4hep::MCRecoAssociationCollection',
+          collection: [
+            // Missing MC particle
+            {
+              from: [{ collectionID: 20, index: 0 }],
+              to: [{ collectionID: 21, index: 99 }],
+            },
+            // Missing reconstructed particle
+            {
+              from: [{ collectionID: 20, index: 99 }],
+              to: [{ collectionID: 21, index: 0 }],
+            },
+            // Valid particles, missing EFlow track
+            {
+              from: [{ collectionID: 20, index: 0 }],
+              to: [{ collectionID: 21, index: 0 }],
+            },
+          ],
+        },
+        ReconstructedParticles: {
+          collID: 20,
+          collType: 'edm4hep::ReconstructedParticleCollection',
+          collection: [
+            { tracks: [{ collectionID: 22, index: 99 }] },
+            // No tracks at all
+            {},
+          ],
+        },
+        Particle: {
+          collID: 21,
+          collType: 'edm4hep::MCParticleCollection',
+          collection: [{ PDG: 211 }],
+        },
+        EFlowTrack: {
+          collID: 22,
+          collType: 'edm4hep::TrackCollection',
+          collection: [{ trackStates: [] }],
+        },
+      },
+    };
+
+    loader.setRawEventData(rawEventData);
+    expect(() => loader.processEventData()).not.toThrow();
+  });
+
   it('should give a calorimeter collection with a single hit a finite cell size', () => {
     const rawEventData = {
       event_1: {
