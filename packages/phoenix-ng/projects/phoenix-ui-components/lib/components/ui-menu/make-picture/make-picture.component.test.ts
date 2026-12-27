@@ -11,7 +11,7 @@ describe('MakePictureComponent', () => {
   const mockEventDisplay = {
     makeScreenShot: jest.fn(),
     getThreeManager: jest.fn().mockReturnThis(),
-    checkScreenShotCanvasSize: jest.fn().mockResolvedValue(true),
+    checkScreenShotCanvasSize: jest.fn().mockReturnValue(true),
   };
 
   beforeEach(async () => {
@@ -61,5 +61,37 @@ describe('MakePictureComponent', () => {
     expect(document.body.classList.contains('ss-mode')).toBe(true);
     component.toggleSSMode();
     expect(component.ssMode).toBe(false);
+  });
+
+  it('should show the default width and height in the inputs', () => {
+    const inputs = fixture.nativeElement.querySelectorAll(
+      '.size-input input',
+    ) as NodeListOf<HTMLInputElement>;
+    expect(inputs[0].value).toBe('3840');
+    expect(inputs[1].value).toBe('2160');
+  });
+
+  it('should disable creating a picture for an invalid size', () => {
+    component.setWidth(0);
+    expect(component.disabled).toBe(true);
+
+    component.setWidth(3840);
+    expect(component.disabled).toBe(false);
+
+    component.setHeight(-1);
+    expect(component.disabled).toBe(true);
+
+    component.setHeight(Number.NaN);
+    expect(component.disabled).toBe(true);
+
+    component.setHeight(2160);
+    expect(component.disabled).toBe(false);
+  });
+
+  it('should disable creating a picture when the canvas size is not supported', () => {
+    mockEventDisplay.checkScreenShotCanvasSize.mockReturnValue(false);
+    component.setWidth(90000);
+    expect(component.disabled).toBe(true);
+    mockEventDisplay.checkScreenShotCanvasSize.mockReturnValue(true);
   });
 });

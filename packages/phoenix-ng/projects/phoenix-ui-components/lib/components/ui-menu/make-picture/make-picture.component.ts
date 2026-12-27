@@ -33,13 +33,28 @@ export class MakePictureComponent implements OnInit, OnDestroy {
     document.addEventListener('fullscreenchange', this.fullscreenHandler);
   }
 
-  setWidth(value) {
+  setWidth(value: number) {
     this.width = value;
-    this.disabled = false;
+    this.validateSize();
   }
-  setHeight(value) {
+  setHeight(value: number) {
     this.height = value;
-    this.disabled = false;
+    this.validateSize();
+  }
+
+  private validateSize(): void {
+    if (
+      !Number.isFinite(this.width) ||
+      !Number.isFinite(this.height) ||
+      this.width <= 0 ||
+      this.height <= 0
+    ) {
+      this.disabled = true;
+      return;
+    }
+    this.disabled = !this.eventDisplay
+      .getThreeManager()
+      .checkScreenShotCanvasSize(this.width, this.height, this.fitting);
   }
   buttonText() {
     return 'Create picture';
