@@ -54,4 +54,12 @@ describe('GeometryComponent', () => {
     expect(document.body.appendChild).toHaveBeenCalledWith(inputElement);
     expect(document.body.removeChild).toHaveBeenCalledWith(inputElement);
   });
+
+  it('should not throw when geometry code element is missing', () => {
+    document.getElementById('geometryCode')?.remove();
+    document.execCommand = jest.fn();
+
+    expect(() => component.copyCode()).not.toThrow();
+    expect(document.execCommand).not.toHaveBeenCalled();
+  });
 });
