@@ -62,6 +62,11 @@ describe('fourMomentumFromObject', () => {
   it('should return null when there is nothing to build a momentum from', () => {
     expect(fourMomentumFromObject({ eta: 1, phi: 1 }, 0)).toBeNull();
   });
+
+  it('should return null when userData is null or undefined', () => {
+    expect(fourMomentumFromObject(null, 0.105)).toBeNull();
+    expect(fourMomentumFromObject(undefined, 0.105)).toBeNull();
+  });
 });
 
 describe('ATLAS_MASTERCLASS_CONFIG', () => {

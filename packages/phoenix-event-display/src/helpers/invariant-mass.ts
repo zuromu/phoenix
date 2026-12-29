@@ -149,6 +149,8 @@ export function fourMomentumFromObject(
   userData: any,
   mass: number,
 ): FourMomentum | null {
+  if (!userData) return null;
+
   // Only tracks have positions, and their `pt` is not always in MeV (e.g. CMS)
   const pT = userData.pT ?? (userData.pos ? null : userData.pt);
   return (
