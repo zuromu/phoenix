@@ -72,6 +72,24 @@ describe('StateManager', () => {
     expect(consoleError).toHaveBeenCalled();
   });
 
+  it('should not throw or change the state when the loaded JSON is null', () => {
+    const phoenixMenuRoot = new PhoenixMenuNode('root');
+    stateManager.setPhoenixMenuRoot(phoenixMenuRoot);
+    const menuLoadSpy = jest.spyOn(phoenixMenuRoot, 'loadStateFromJSON');
+    const consoleError = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    // A file whose only content is the valid JSON token `null` parses
+    // successfully, but it is not a saved Phoenix state object.
+    expect(() => stateManager.loadStateFromJSON('null')).not.toThrow();
+
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining('Phoenix state'),
+    );
+    expect(menuLoadSpy).not.toHaveBeenCalled();
+  });
+
   it('should load the state of the event display from JSON', () => {
     stateManager.phoenixMenuRoot = new PhoenixMenuNode('root');
 

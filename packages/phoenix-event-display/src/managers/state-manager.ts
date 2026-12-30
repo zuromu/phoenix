@@ -168,6 +168,16 @@ export class StateManager {
     const jsonData: { [key: string]: any } =
       typeof json === 'string' ? JSON.parse(json) : json;
 
+    // Valid JSON such as the token `null` parses successfully, but it is not
+    // a saved Phoenix state object. Report it and keep the current state
+    // instead of reading keys off null or a primitive.
+    if (jsonData === null || typeof jsonData !== 'object') {
+      console.error(
+        'Could not load state - the file does not contain a Phoenix state object.',
+      );
+      return;
+    }
+
     if (jsonData['phoenixMenu'] && this.phoenixMenuRoot) {
       console.log('StateManager: Processing phoenixMenu configuration');
       this.phoenixMenuRoot.loadStateFromJSON(jsonData['phoenixMenu']);
