@@ -72,6 +72,38 @@ describe('StateManager', () => {
     expect(consoleError).toHaveBeenCalled();
   });
 
+  it('should report and keep the current state when the state file contains null', () => {
+    const phoenixMenuRoot = new PhoenixMenuNode('root');
+    const consoleError = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    jest
+      .spyOn(file, 'loadFile')
+      .mockImplementation((onFileRead) => onFileRead('null'));
+    const loadMenuState = jest.spyOn(phoenixMenuRoot, 'loadStateFromJSON');
+
+    stateManager.setPhoenixMenuRoot(phoenixMenuRoot);
+    const loadStateButton = phoenixMenuRoot.configs.find(
+      (config: any) => config.label === 'Load state',
+    ) as any;
+
+    expect(() => loadStateButton.onClick()).not.toThrow();
+    expect(consoleError).toHaveBeenCalled();
+    // The invalid file must not overwrite the current menu state.
+    expect(loadMenuState).not.toHaveBeenCalled();
+  });
+
+  it('should reject a null state before reading its properties', () => {
+    const phoenixMenuRoot = new PhoenixMenuNode('root');
+    stateManager.phoenixMenuRoot = phoenixMenuRoot;
+    const loadMenuState = jest.spyOn(phoenixMenuRoot, 'loadStateFromJSON');
+
+    expect(() => stateManager.loadStateFromJSON('null')).toThrow(
+      /does not contain a Phoenix state object/,
+    );
+    expect(loadMenuState).not.toHaveBeenCalled();
+  });
+
   it('should load the state of the event display from JSON', () => {
     stateManager.phoenixMenuRoot = new PhoenixMenuNode('root');
 

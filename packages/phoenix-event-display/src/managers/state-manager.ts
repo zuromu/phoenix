@@ -86,7 +86,13 @@ export class StateManager {
                 );
                 return;
               }
-              this.loadStateFromJSON(state);
+              try {
+                this.loadStateFromJSON(state);
+              } catch (error) {
+                // Valid JSON can still be a primitive or `null`, which is not
+                // a saved state. Report it and leave the current state as is.
+                console.error('Could not load the Phoenix state file.', error);
+              }
             });
           },
         });
@@ -167,6 +173,17 @@ export class StateManager {
   loadStateFromJSON(json: string | { [key: string]: any }) {
     const jsonData: { [key: string]: any } =
       typeof json === 'string' ? JSON.parse(json) : json;
+
+    // `JSON.parse('null')` and other primitives are valid JSON but have no
+    // state properties. Reject them before reading any so the current state
+    // is left untouched and the caller gets a clear error.
+    if (
+      jsonData === null ||
+      typeof jsonData !== 'object' ||
+      Array.isArray(jsonData)
+    ) {
+      throw new Error('The file does not contain a Phoenix state object.');
+    }
 
     if (jsonData['phoenixMenu'] && this.phoenixMenuRoot) {
       console.log('StateManager: Processing phoenixMenu configuration');
