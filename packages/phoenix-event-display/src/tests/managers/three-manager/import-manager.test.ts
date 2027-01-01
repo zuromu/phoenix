@@ -236,5 +236,25 @@ describe('ImportManager', () => {
         ['detector', 'Geometry'],
       ]);
     });
+
+    it('should use the scene menu path when parseGLTFGeometry provides no menu node', async () => {
+      const scene = new Group();
+      scene.name = 'Inner_>_Pixel';
+      importManager['gltfLoader'] = {
+        parse: (_data: any, _path: string, onLoad: any) =>
+          onLoad({ scenes: [scene] }),
+      } as any;
+
+      const file = {
+        name: 'detector.gltf',
+        arrayBuffer: async () => new ArrayBuffer(0),
+      } as unknown as File;
+
+      const geometries = await importManager.parseGLTFGeometry(file);
+
+      expect(geometries).toHaveLength(1);
+      expect(geometries[0].object.name).toBe('detector');
+      expect(geometries[0].menuNodeName).toBe('Inner');
+    });
   });
 });

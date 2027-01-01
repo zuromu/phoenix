@@ -396,7 +396,7 @@ export class ImportManager {
           fileContent,
           filePath,
           extractedName,
-          '',
+          undefined,
           1,
           true,
         );
@@ -418,7 +418,7 @@ export class ImportManager {
     sceneData: ArrayBuffer,
     path: string,
     name: string,
-    menuNodeName: string,
+    menuNodeName: string | undefined,
     scale: number,
     initiallyVisible: boolean,
   ): Promise<GeometryUIParameters[]> {
@@ -520,7 +520,7 @@ export class ImportManager {
 
             this.processGeometry(
               scene,
-              ownName?.name ?? name ?? sceneName?.name,
+              ownName?.name ?? (name || sceneName?.name),
               scale,
               true,
             );
@@ -529,8 +529,7 @@ export class ImportManager {
               object: scene,
               menuNodeName:
                 ownName?.menuNodeName ??
-                menuNodeName ??
-                sceneName?.menuNodeName,
+                (menuNodeName || sceneName?.menuNodeName),
             });
           }
           resolve(allGeometries);
