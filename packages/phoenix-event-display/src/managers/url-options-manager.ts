@@ -385,19 +385,33 @@ export class URLOptionsManager {
           .stream()
           .pipeThrough(new DecompressionStream('deflate'));
         const decompressed = await new Response(stream).arrayBuffer();
+        if (this.signal.aborted) {
+          return;
+        }
         const jsonString = new TextDecoder().decode(decompressed);
         const jsonState = JSON.parse(jsonString);
         console.log('Applying view state from URL');
         const stateManager = new StateManager();
         stateManager.loadStateFromJSON(jsonState);
       } catch (error) {
+        if (this.signal.aborted) {
+          return;
+        }
         console.error('Could not parse view state from URL.', error);
       }
     };
 
     this.eventDisplay.getLoadingManager().addLoadListenerWithCheck(() => {
+      if (this.signal.aborted) {
+        return;
+      }
       // Small delay to ensure experiment component's load listener runs first
-      setTimeout(applyState, 200);
+      const timeout = setTimeout(() => {
+        void applyState();
+      }, 200);
+      this.signal.addEventListener('abort', () => clearTimeout(timeout), {
+        once: true,
+      });
     });
   }
 

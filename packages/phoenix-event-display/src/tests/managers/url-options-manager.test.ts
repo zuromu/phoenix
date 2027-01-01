@@ -710,6 +710,53 @@ describe('URLOptionsManager', () => {
       expect(loadStateSpy).toHaveBeenCalledWith(sampleState);
       expect(manager.getURLOptions().get('file')).toBe('my events.json');
     });
+
+    it('should not apply view state after the view is aborted', async () => {
+      jest.useFakeTimers();
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `/#/atlas?state=${encodedStateWithPlus}`,
+      );
+
+      let resolveDone!: () => void;
+      const done = new Promise<void>((resolve) => {
+        resolveDone = resolve;
+      });
+
+      const loadStateSpy = jest
+        .spyOn(StateManager.prototype, 'loadStateFromJSON')
+        .mockImplementation(() => {
+          resolveDone();
+        });
+      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {
+        resolveDone();
+      });
+      jest.spyOn(console, 'log').mockImplementation(() => {});
+
+      eventDisplay.getLoadingManager = jest.fn().mockReturnValue({
+        addLoadListenerWithCheck: (onLoad: () => void) => onLoad(),
+      });
+
+      const controller = new AbortController();
+      const manager: any = new URLOptionsManager(
+        eventDisplay,
+        configuration,
+        controller.signal,
+      );
+      manager.applyViewStateOption();
+
+      controller.abort();
+      jest.runOnlyPendingTimers();
+      jest.useRealTimers();
+      await Promise.race([
+        done,
+        new Promise((resolve) => setTimeout(resolve, 300)),
+      ]);
+
+      expect(loadStateSpy).not.toHaveBeenCalled();
+      expect(errorSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('loadConfig error handling', () => {
