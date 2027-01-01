@@ -191,6 +191,47 @@ describe('ImportManager', () => {
       warnSpy.mockRestore();
       jest.restoreAllMocks();
     });
+
+    it('should apply node transforms when baking GLTF geometries', async () => {
+      const gltfScene = new Scene();
+      gltfScene.name = 'TransformedScene';
+
+      const mesh = new Mesh(
+        new BoxGeometry(1, 1, 1),
+        new MeshBasicMaterial({ color: 0xff0000 }),
+      );
+      mesh.position.set(10, 5, -3);
+      mesh.scale.set(2, 2, 2);
+      // GLTFLoader.parse() sets position/rotation/scale without updating matrix.
+
+      gltfScene.add(mesh);
+
+      jest.spyOn(importManager as any, 'getGLTFLoader').mockReturnValue({
+        parse: (_data: any, _path: string, onLoad: (gltf: any) => void) =>
+          onLoad({ scenes: [gltfScene] }),
+      });
+
+      const result = await (importManager as any).parseGLTFData(
+        new ArrayBuffer(0),
+        '',
+        'Test',
+        'Detector',
+        1,
+        true,
+      );
+
+      const bakedGeometry = (result[0].object.children[0] as Mesh).geometry;
+      bakedGeometry.computeBoundingBox();
+      const box = bakedGeometry.boundingBox!;
+
+      // A 1x1x1 box scaled by 2 is 2x2x2, centered at (10, 5, -3).
+      expect(box.min.x).toBeCloseTo(9);
+      expect(box.min.y).toBeCloseTo(4);
+      expect(box.min.z).toBeCloseTo(-4);
+      expect(box.max.x).toBeCloseTo(11);
+      expect(box.max.y).toBeCloseTo(6);
+      expect(box.max.z).toBeCloseTo(-2);
+    });
   });
 
   describe('glTF scene names', () => {

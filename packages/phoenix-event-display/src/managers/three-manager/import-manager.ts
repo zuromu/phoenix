@@ -474,6 +474,8 @@ export class ImportManager {
               }
             };
 
+            // GLTFLoader.parse() may leave node matrices un-updated from TRS.
+            scene.updateMatrixWorld(true);
             findMeshes(scene, new Matrix4(), 0);
 
             const addIndividualMeshes = (val: {
