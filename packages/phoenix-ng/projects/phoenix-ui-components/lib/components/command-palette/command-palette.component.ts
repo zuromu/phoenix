@@ -171,6 +171,11 @@ export class CommandPaletteComponent implements OnInit, OnDestroy {
       this.close();
       return;
     }
+    // The Commands/Ask switch is an ARIA tablist. With focus on a mode tab,
+    // Left/Right move between its tabs and show that mode's panel. This runs
+    // before the ask-mode and button early returns below: the focused tab is a
+    // button, and ask mode otherwise leaves every key to its input.
+    if (this.handleModeTabArrow(event)) return;
     // In ask mode, or while a parameter form is open, let the inputs handle
     // keys (the ask box runs the request on its own Enter binding).
     if (this.mode === 'ask' || this.activeCommand) return;
@@ -281,6 +286,43 @@ export class CommandPaletteComponent implements OnInit, OnDestroy {
     this.askNeedsText = false;
     this.cdr.detectChanges();
     this.focusFirstControl();
+  }
+
+  /**
+   * Switch the Commands/Ask tabs with the Left/Right arrow keys, as the ARIA
+   * tabs pattern describes. Only acts when a mode tab itself has focus, so
+   * arrows inside the search or ask input keep moving the caret/list. Focus
+   * follows the newly selected tab so repeated arrows keep moving through the
+   * tablist.
+   * @param event The document keydown event.
+   * @returns Whether the key was handled as tab navigation.
+   */
+  private handleModeTabArrow(event: KeyboardEvent): boolean {
+    if (this.activeCommand) return false;
+    const target = event.target as HTMLElement | null;
+    const tab = target?.closest?.('.cmdp-mode') as HTMLElement | null;
+    if (!tab) return false;
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return false;
+    event.preventDefault();
+    const order: Array<'commands' | 'ask'> = ['commands', 'ask'];
+    const index = order.indexOf(this.mode);
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    const next = order[(index + step + order.length) % order.length];
+    this.setMode(next);
+    this.focusModeTab(next);
+    return true;
+  }
+
+  /**
+   * Move focus to one of the mode tabs after arrow-key navigation.
+   * @param mode The tab to focus.
+   */
+  private focusModeTab(mode: 'commands' | 'ask'): void {
+    const tabs =
+      this.elementRef.nativeElement.querySelectorAll<HTMLButtonElement>(
+        '.cmdp-mode',
+      );
+    (mode === 'commands' ? tabs[0] : tabs[1])?.focus();
   }
 
   /** Whether an in-browser model can be offered (app-provided + WebGPU). */

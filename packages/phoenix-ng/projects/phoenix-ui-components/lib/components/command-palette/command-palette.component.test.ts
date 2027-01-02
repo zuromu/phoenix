@@ -963,3 +963,58 @@ describe('CommandPaletteComponent (what was done, and its result)', () => {
     expect(c.askText).toBe('hidee the axes');
   });
 });
+
+describe('CommandPaletteComponent (Commands/Ask tabs arrow keys)', () => {
+  it('ArrowRight on the Commands tab switches to Ask and moves focus to that tab', () => {
+    const { c, host, cdr } = make();
+    renderInto(c, host, cdr);
+    c.openPalette();
+
+    const commandsTab = host.querySelectorAll('.cmdp-mode')[0] as HTMLElement;
+    commandsTab.focus();
+    c.onDocumentKeydown(key({ key: 'ArrowRight', target: commandsTab }));
+
+    expect(c.mode).toBe('ask');
+    const tabs = host.querySelectorAll('.cmdp-mode');
+    expect(document.activeElement).toBe(tabs[1]);
+  });
+
+  it('ArrowLeft on the Ask tab switches back to Commands and moves focus', () => {
+    const { c, host, cdr } = make();
+    renderInto(c, host, cdr);
+    c.openPalette();
+    c.setMode('ask');
+
+    const askTab = host.querySelectorAll('.cmdp-mode')[1] as HTMLElement;
+    askTab.focus();
+    c.onDocumentKeydown(key({ key: 'ArrowLeft', target: askTab }));
+
+    expect(c.mode).toBe('commands');
+    const tabs = host.querySelectorAll('.cmdp-mode');
+    expect(document.activeElement).toBe(tabs[0]);
+  });
+
+  it('wraps ArrowRight past the last tab back to the first', () => {
+    const { c, host, cdr } = make();
+    renderInto(c, host, cdr);
+    c.openPalette();
+    c.setMode('ask');
+
+    const askTab = host.querySelectorAll('.cmdp-mode')[1] as HTMLElement;
+    askTab.focus();
+    c.onDocumentKeydown(key({ key: 'ArrowRight', target: askTab }));
+
+    expect(c.mode).toBe('commands');
+  });
+
+  it('does not switch tabs when the arrow key comes from the search input', () => {
+    const { c, host, cdr } = make();
+    renderInto(c, host, cdr);
+    c.openPalette();
+
+    const input = host.querySelector('.cmdp-input') as HTMLElement;
+    c.onDocumentKeydown(key({ key: 'ArrowRight', target: input }));
+
+    expect(c.mode).toBe('commands');
+  });
+});
