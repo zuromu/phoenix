@@ -281,7 +281,11 @@ export class URLOptionsManager {
     }
     loader.process(fileData);
     const eventData = loader.getEventData();
-    this.eventDisplay.buildEventDataFromJSON(eventData);
+    const fileName = fileURL.split('/').pop()?.split('?')[0] || 'JiveXML event';
+    this.eventDisplay.parsePhoenixEvents(
+      { [fileName]: eventData },
+      this.urlOptions.get('event') ?? undefined,
+    );
   }
 
   /**

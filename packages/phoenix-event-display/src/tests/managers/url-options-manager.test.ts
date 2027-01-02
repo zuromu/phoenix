@@ -437,14 +437,15 @@ describe('URLOptionsManager', () => {
     /** Build a manager for a configuration and record the built event. */
     const setUpManager = (config: Configuration) => {
       const buildEventDataFromJSON = jest.fn();
-      const display: any = { buildEventDataFromJSON };
+      const parsePhoenixEvents = jest.fn();
+      const display: any = { buildEventDataFromJSON, parsePhoenixEvents };
       window.fetch = jest.fn().mockResolvedValue({
         status: 200,
         text: async () => jiveXML,
       }) as any;
       jest.spyOn(console, 'log').mockImplementation(() => {});
       const manager: any = new URLOptionsManager(display, config);
-      return { manager, buildEventDataFromJSON };
+      return { manager, buildEventDataFromJSON, parsePhoenixEvents };
     };
 
     it('should load a JiveXML file when the configured loader is not a JiveXMLLoader', async () => {
@@ -453,12 +454,14 @@ describe('URLOptionsManager', () => {
         ...configuration,
         eventDataLoader: phoenixLoader,
       };
-      const { manager, buildEventDataFromJSON } = setUpManager(config);
+      const { manager, parsePhoenixEvents } = setUpManager(config);
 
       await manager.handleJiveXMLEvent('https://example.com/event.xml');
 
-      expect(buildEventDataFromJSON).toHaveBeenCalledTimes(1);
-      expect(buildEventDataFromJSON.mock.calls[0][0]).toMatchObject({
+      expect(parsePhoenixEvents).toHaveBeenCalledTimes(1);
+      expect(
+        Object.values(parsePhoenixEvents.mock.calls[0][0])[0],
+      ).toMatchObject({
         eventNumber: '42',
         runNumber: '7',
       });
@@ -468,12 +471,14 @@ describe('URLOptionsManager', () => {
 
     it('should use a JiveXMLLoader when no loader is configured', async () => {
       const config: Configuration = { ...configuration };
-      const { manager, buildEventDataFromJSON } = setUpManager(config);
+      const { manager, parsePhoenixEvents } = setUpManager(config);
 
       await manager.handleJiveXMLEvent('https://example.com/event.xml');
 
       expect(config.eventDataLoader).toBeInstanceOf(JiveXMLLoader);
-      expect(buildEventDataFromJSON.mock.calls[0][0]).toMatchObject({
+      expect(
+        Object.values(parsePhoenixEvents.mock.calls[0][0])[0],
+      ).toMatchObject({
         eventNumber: '42',
       });
     });
